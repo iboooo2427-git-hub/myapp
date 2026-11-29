@@ -4,4 +4,4 @@ app = FastAPI(title="Food API")
 
 @app.get("/food")
 def get_food():
-    return {"food": ["pizza", "tacos", "ramen"]}
+    return {"food": ["pizza", "spaghetti", "kebab", "plov"]}
