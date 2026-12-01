@@ -3,7 +3,7 @@ name: Build and Deploy to AWS K3s
 on:
   push:
     branches: [ "main" ]
-  workflow_dispatch: # Allows manual runs from the GitHub UI
+  workflow_dispatch:
 
 jobs:
   build-and-deploy:
@@ -24,8 +24,11 @@ jobs:
           DOCKER_USER: ${{ secrets.DOCKERHUB_USERNAME }}
           IMAGE_TAG: ${{ github.sha }}
         run: |
+          docker build -t $DOCKER_USER/drinks-api:$IMAGE_TAG ./drinks_api
+          docker build -t $DOCKER_USER/food-api:$IMAGE_TAG ./food_api
+          docker build -t $DOCKER_USER/ui-api:$IMAGE_TAG ./ui_api
+
           for service in drinks-api food-api ui-api; do
-            docker build -t $DOCKER_USER/$service:$IMAGE_TAG ./my_apis/$service
             docker tag $DOCKER_USER/$service:$IMAGE_TAG $DOCKER_USER/$service:latest
             docker push $DOCKER_USER/$service:$IMAGE_TAG
             docker push $DOCKER_USER/$service:latest
