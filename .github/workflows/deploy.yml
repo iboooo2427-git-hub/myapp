@@ -1,0 +1,50 @@
+name: Build and Deploy to AWS K3s
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch: # Allows manual runs from the GitHub UI
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build and push FastAPI images
+        env:
+          DOCKER_USER: ${{ secrets.DOCKERHUB_USERNAME }}
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
+          for service in drinks-api food-api ui-api; do
+            docker build -t $DOCKER_USER/$service:$IMAGE_TAG ./my_apis/$service
+            docker tag $DOCKER_USER/$service:$IMAGE_TAG $DOCKER_USER/$service:latest
+            docker push $DOCKER_USER/$service:$IMAGE_TAG
+            docker push $DOCKER_USER/$service:latest
+          done
+
+      - name: Deploy to AWS K3s via SSH
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USER }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          script: |
+            cd ~/myapp
+            git pull origin main
+            sudo k3s kubectl apply -f my_apis/apis.yaml
+            sudo k3s kubectl apply -f my_apis/ingress.yaml
+            sudo k3s kubectl set image deployment/drinks-api drinks-api=${{ secrets.DOCKERHUB_USERNAME }}/drinks-api:${{ github.sha }}
+            sudo k3s kubectl set image deployment/food-api food-api=${{ secrets.DOCKERHUB_USERNAME }}/food-api:${{ github.sha }}
+            sudo k3s kubectl set image deployment/ui-api ui-api=${{ secrets.DOCKERHUB_USERNAME }}/ui-api:${{ github.sha }}
+            sudo k3s kubectl rollout status deployment/drinks-api --timeout=120s
+            sudo k3s kubectl rollout status deployment/food-api --timeout=120s
+            sudo k3s kubectl rollout status deployment/ui-api --timeout=120s
