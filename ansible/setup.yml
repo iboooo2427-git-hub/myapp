@@ -1,0 +1,42 @@
+---
+- name: Bootstrap AWS server with Git, Docker, and K3s
+  hosts: aws_servers
+  become: true
+
+  tasks:
+    - name: Update apt cache and install Git and prerequisites
+      ansible.builtin.apt:
+        name:
+          - git
+          - curl
+          - ca-certificates
+        state: present
+        update_cache: true
+
+    - name: Install Docker
+      ansible.builtin.shell: curl -fsSL https://get.docker.com | sh
+      args:
+        creates: /usr/bin/docker
+
+    - name: Ensure Docker service is running and enabled
+      ansible.builtin.systemd:
+        name: docker
+        state: started
+        enabled: true
+
+    - name: Add ubuntu user to the docker group
+      ansible.builtin.user:
+        name: ubuntu
+        groups: docker
+        append: true
+
+    - name: Install K3s
+      ansible.builtin.shell: curl -sfL https://get.k3s.io | sh -
+      args:
+        creates: /usr/local/bin/k3s
+
+    - name: Ensure K3s service is running and enabled
+      ansible.builtin.systemd:
+        name: k3s
+        state: started
+        enabled: true
