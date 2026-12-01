@@ -1,0 +1,7 @@
+global:
+  scrape_interval: 15s
+
+scrape_configs:
+  - job_name: "aws-ec2"
+    static_configs:
+      - targets: ["13.239.3.178:9100"]

@@ -75,7 +75,18 @@ resource "aws_security_group" "myapp_sg" {
     security_groups  = []
     self             = false
     to_port          = 80
-  }]
+    }, {
+    from_port        = 9100
+    to_port          = 9100
+    protocol         = "tcp"
+    cidr_blocks      = ["0.0.0.0/0"]
+    description      = "Prometheus Node Exporter"
+    ipv6_cidr_blocks = []
+    prefix_list_ids  = []
+    security_groups  = []
+    self             = false
+  }
+  ]
   name                   = "launch-wizard-1"
   revoke_rules_on_delete = null
   tags                   = {}
